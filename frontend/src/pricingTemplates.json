@@ -1,0 +1,222 @@
+{
+  "2": {
+    "version": "2026-06-09.v1",
+    "fields": [
+      {
+        "key": "plan_code",
+        "label": "保障计划",
+        "type": "plan_select",
+        "required": true,
+        "options": [
+          {
+            "value": "basic",
+            "label": "基础责任"
+          },
+          {
+            "value": "classic",
+            "label": "经典责任"
+          },
+          {
+            "value": "premium",
+            "label": "尊享责任"
+          }
+        ]
+      },
+      {
+        "key": "insured.age",
+        "label": "被保人年龄",
+        "type": "integer",
+        "required": true,
+        "min": 0,
+        "max": 35
+      },
+      {
+        "key": "insured.gender",
+        "label": "被保人性别",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "male",
+            "label": "男"
+          },
+          {
+            "value": "female",
+            "label": "女"
+          }
+        ]
+      },
+      {
+        "key": "coverage.coverage_amount",
+        "label": "基本保险金额",
+        "type": "money",
+        "required": true,
+        "options": [
+          300000,
+          500000,
+          1000000
+        ]
+      },
+      {
+        "key": "coverage.payment_period",
+        "label": "缴费年限",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "10y",
+            "label": "10年"
+          },
+          {
+            "value": "20y",
+            "label": "20年"
+          },
+          {
+            "value": "30y",
+            "label": "30年"
+          }
+        ]
+      },
+      {
+        "key": "coverage.coverage_period",
+        "label": "保障期限",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "lifetime",
+            "label": "终身"
+          }
+        ]
+      }
+    ]
+  },
+  "6": {
+    "version": "2026-06-09.v1",
+    "fields": [
+      {
+        "key": "plan_code",
+        "label": "保障计划",
+        "type": "plan_select",
+        "required": true,
+        "options": [
+          {
+            "value": "standard",
+            "label": "标准版"
+          },
+          {
+            "value": "plus",
+            "label": "升级版"
+          }
+        ]
+      },
+      {
+        "key": "insured.age",
+        "label": "被保人年龄",
+        "type": "integer",
+        "required": true,
+        "min": 0,
+        "max": 70
+      },
+      {
+        "key": "insured.social_security",
+        "label": "是否有社保",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "yes",
+            "label": "有"
+          },
+          {
+            "value": "no",
+            "label": "无"
+          }
+        ]
+      },
+      {
+        "key": "coverage.deductible",
+        "label": "免赔额",
+        "type": "money",
+        "required": true,
+        "options": [
+          0,
+          10000
+        ]
+      },
+      {
+        "key": "coverage.coverage_amount",
+        "label": "一般医疗保额",
+        "type": "money",
+        "required": true,
+        "options": [
+          1000000,
+          2000000
+        ]
+      }
+    ]
+  },
+  "10": {
+    "version": "2026-06-09.v1",
+    "fields": [
+      {
+        "key": "plan_code",
+        "label": "保障计划",
+        "type": "plan_select",
+        "required": true,
+        "options": [
+          {
+            "value": "basic",
+            "label": "基础版",
+            "description": "低保费基础保障"
+          },
+          {
+            "value": "classic",
+            "label": "经典版",
+            "description": "均衡保障"
+          },
+          {
+            "value": "premium",
+            "label": "尊享版",
+            "description": "高额保障"
+          }
+        ]
+      },
+      {
+        "key": "insured.age",
+        "label": "被保人年龄",
+        "type": "integer",
+        "required": true,
+        "min": 18,
+        "max": 65
+      },
+      {
+        "key": "insured.occupation_class",
+        "label": "承保职业",
+        "type": "select",
+        "required": true,
+        "options": [
+          {
+            "value": "1-4",
+            "label": "1-4类"
+          },
+          {
+            "value": "5-6",
+            "label": "5-6类"
+          }
+        ]
+      },
+      {
+        "key": "coverage.coverage_amount",
+        "label": "意外身故/伤残保额",
+        "type": "money",
+        "required": true,
+        "options": [
+          300000,
+          500000,
+          1000000
+        ]
+      }
+    ]
+  }
+}

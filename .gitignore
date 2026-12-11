@@ -1,0 +1,32 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+/deploy/milvus/user.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.kdbx
+
+# Python and IDE
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+/agent-service/notebooks/
+
+# Frontend and runtime data
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+.DS_Store
+Thumbs.db
