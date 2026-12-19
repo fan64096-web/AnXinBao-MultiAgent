@@ -20,6 +20,8 @@ export function ProductCard({ product, onView }: ProductCardProps) {
           {!imageFailed && product.image_url ? (
             <img
               src={product.image_url}
+              width={320}
+              height={180}
               alt=""
               loading="lazy"
               referrerPolicy="no-referrer"

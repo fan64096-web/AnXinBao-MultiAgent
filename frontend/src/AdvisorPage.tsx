@@ -3,6 +3,9 @@ import {
   CheckCircleOutlined,
   CustomerServiceOutlined,
   DeleteOutlined,
+  FileSearchOutlined,
+  HistoryOutlined,
+  ProfileOutlined,
   EditOutlined,
   MessageOutlined,
   FilePdfOutlined,
@@ -12,7 +15,7 @@ import {
   ShoppingCartOutlined,
   StopOutlined,
 } from '@ant-design/icons';
-import { Alert, Button, Drawer, Empty, Input, Modal, Popconfirm, Spin } from 'antd';
+import { Alert, Button, Drawer, Empty, Grid, Input, Modal, Popconfirm, Spin } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { attachInfoToLastAssistantMessage, normalizeAdditionalInfo } from './additionalInfo';
@@ -26,8 +29,10 @@ import {
   renameChatThread,
   streamChat,
 } from './api';
+import { Brand } from './Brand';
 import { BusinessError } from './businessClient';
 import { formatCategoryLabel } from './categoryLabels';
+import { resolveCitations } from './citations';
 import { MarkdownMessage } from './MarkdownMessage';
 import type { AdditionalInfo, AdditionalPolicy, AdditionalProduct, AuthSession, ClauseSource, PlanInterrupt } from './types';
 import type { ChatMessage, ChatThread } from './types';
@@ -46,6 +51,8 @@ interface ApplyProductTarget {
 }
 
 export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct }: AdvisorPageProps) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const desktop = Grid.useBreakpoint().md;
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -205,8 +212,8 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
   }, [loadMessages, onSessionExpired, userId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, sending]);
+    bottomRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages, sending, pendingInterrupt]);
 
   useEffect(() => {
     const planIds = planIdsKey ? planIdsKey.split('|') : [];
@@ -339,76 +346,103 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
     });
   }
 
+  const historyPanel = (
+    <aside className="thread-panel">
+      <Button block type="primary" icon={<PlusOutlined />} disabled={sending || loadingThreads} onClick={() => {
+        setHistoryOpen(false);
+        void startNewThread();
+      }}>
+        新建咨询
+      </Button>
+      <div className="thread-list" aria-label="咨询记录列表">
+        {loadingThreads ? <Spin /> : null}
+        {!loadingThreads && threads.length === 0 ? <Empty description="暂无会话" /> : null}
+        {threads.map((thread) => (
+          <div
+            className={thread.id === activeThreadId ? 'thread-item is-active' : 'thread-item'}
+            key={thread.id}
+          >
+            <button type="button" aria-current={thread.id === activeThreadId ? 'true' : undefined} disabled={sending || loadingMessages} onClick={() => {
+                setHistoryOpen(false);
+                void openThread(thread.id);
+              }}>
+              <MessageOutlined />
+              <span className="thread-text">
+                <strong>{thread.title}</strong>
+                <small>{formatThreadTime(thread.created_at)}</small>
+              </span>
+            </button>
+            <div className="thread-actions">
+              <Button
+                type="text"
+                size="small"
+                aria-label="重命名会话"
+                icon={<EditOutlined />}
+                onClick={() => {
+                  setRenamingThread(thread);
+                  setRenameTitle(thread.title);
+                }}
+              />
+              <Popconfirm
+                title="删除会话"
+                description="删除后会同时清理该会话的历史状态。"
+                okText="删除"
+                cancelText="取消"
+                onConfirm={() => void deleteThread(thread.id)}
+              >
+                <Button type="text" disabled={sending} aria-label="删除会话" size="small" icon={<DeleteOutlined />} />
+              </Popconfirm>
+            </div>
+          </div>
+        ))}
+      </div>
+    </aside>
+  );
+
   return (
     <div className="advisor-page">
       <header className="advisor-header">
-        <div className="brand">
-          <span className="brand__mark"><SafetyCertificateOutlined /></span>
-          <span><strong>安心保</strong><small>智能顾问</small></span>
-        </div>
+        <Brand context="智能顾问" />
         <div>
           <span>{session.user.displayName || session.user.username}</span>
+          {!desktop && <Button type="text" aria-label="咨询记录" icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)} />}
           <Button icon={<ArrowLeftOutlined />} onClick={onBack}>返回商城</Button>
         </div>
       </header>
-      <main className="advisor-workspace">
-        <aside className="thread-panel">
-          <Button block type="primary" icon={<PlusOutlined />} onClick={() => void startNewThread()}>
-            新建咨询
-          </Button>
-          <div className="thread-list">
-            {loadingThreads ? <Spin /> : null}
-            {!loadingThreads && threads.length === 0 ? <Empty description="暂无会话" /> : null}
-            {threads.map((thread) => (
-              <div
-                className={thread.id === activeThreadId ? 'thread-item is-active' : 'thread-item'}
-                key={thread.id}
-              >
-                <button type="button" onClick={() => void openThread(thread.id)}>
-                  <MessageOutlined />
-                  <span className="thread-text">
-                    <strong>{thread.title}</strong>
-                    <small>{formatThreadTime(thread.created_at)}</small>
-                  </span>
-                </button>
-                <div className="thread-actions">
-                  <Button
-                    type="text"
-                    size="small"
-                    icon={<EditOutlined />}
-                    onClick={() => {
-                      setRenamingThread(thread);
-                      setRenameTitle(thread.title);
-                    }}
-                  />
-                  <Popconfirm
-                    title="删除会话"
-                    description="删除后会同时清理该会话的历史状态。"
-                    okText="删除"
-                    cancelText="取消"
-                    onConfirm={() => void deleteThread(thread.id)}
-                  >
-                    <Button type="text" danger size="small" icon={<DeleteOutlined />} />
-                  </Popconfirm>
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
+      <main className="advisor-workspace" id="main-content" tabIndex={-1}>
+        {desktop ? historyPanel : (
+          <Drawer title="咨询记录" width="min(340px, 90vw)" placement="left" className="history-drawer"
+            open={historyOpen} onClose={() => setHistoryOpen(false)}>
+            {historyPanel}
+          </Drawer>
+        )}
 
-        <section className="chat-panel">
+        <section className="chat-panel" aria-label="智能顾问对话">
+          <span role="status" className="sr-only">{loadingMessages || loadingThreads ? '正在加载对话…' : sending ? '正在整理回复…' : pendingInterrupt ? '方案等待确认' : ''}</span>
           {error ? <Alert className="chat-alert" type="error" showIcon message={error} /> : null}
           {historyUnavailable && !error && (
             <Alert className="chat-alert" type="info" showIcon message="历史消息暂不可查看，可以继续在这个会话发消息。" />
           )}
           <div className="chat-scroll">
-            {loadingMessages ? (
+            {loadingThreads || loadingMessages ? (
               <div className="chat-loading"><Spin /></div>
-            ) : messages.length === 0 ? (
+            ) : messages.length === 0 && !pendingInterrupt ? (
               <div className="chat-empty">
-                <CustomerServiceOutlined />
-                <h1>你好，我是安心保智能顾问</h1>
-                <p>告诉我你的年龄、职业、预算和关注的保障类型，我会协助你梳理保险方案。</p>
+                <span className="advisor-icon"><CustomerServiceOutlined /></span>
+                <h1>今天想了解哪方面的保障？</h1>
+                <p>说说你的年龄、预算和保障需求，我可以帮你比较产品、解读条款或整理方案。</p>
+                <div className="chat-prompts">
+                  {[
+                    { icon: <ProfileOutlined />, text: '如何规划家庭保障？' },
+                    { icon: <SafetyCertificateOutlined />, text: '医疗险和重疾险有什么区别？' },
+                    { icon: <FileSearchOutlined />, text: '理赔需要准备哪些材料？' },
+                  ].map(({ icon, text }) => (
+                    <button key={text} onClick={() => {
+                      setInput(text);
+                      document.getElementById('advisor-question')?.focus();
+                    }}>{icon}{text}</button>
+                  ))}
+                </div>
               </div>
             ) : (
               messages.map((message, index) => (
@@ -423,7 +457,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
                           setSelectedSource({ source, answerContent })
                         }
                       />
-                    ) : '正在整理回复...'}
+                    ) : '正在整理回复…'}
                   </div>
                 </div>
               ))
@@ -445,19 +479,23 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
           </div>
           <div className="chat-composer">
             <Input.TextArea
+              id="advisor-question"
+              aria-label="咨询内容"
               value={input}
               autoSize={{ minRows: 1, maxRows: 4 }}
-              placeholder="描述你的保险需求，例如：30岁，有医保，预算每年3000元，想配置医疗险和重疾险"
-              disabled={sending}
+              name="question"
+              autoComplete="off"
+              placeholder="输入保险问题或保障需求…"
+              disabled={sending || loadingThreads || loadingMessages}
               onChange={(event) => setInput(event.target.value)}
               onPressEnter={(event) => {
-                if (!event.shiftKey) {
+                if (!event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
                   void sendMessage();
                 }
               }}
             />
-            <Button type="primary" icon={<SendOutlined />} loading={sending} onClick={() => void sendMessage()}>
+            <Button type="primary" aria-label="发送" icon={<SendOutlined />} disabled={!input.trim() || loadingThreads || loadingMessages} loading={sending} onClick={() => void sendMessage()}>
               发送
             </Button>
           </div>
@@ -477,7 +515,10 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
         <Input
           value={renameTitle}
           maxLength={80}
-          placeholder="请输入会话名称"
+          name="threadName"
+          aria-label="会话名称"
+          autoComplete="off"
+          placeholder="请输入会话名称…"
           onChange={(event) => setRenameTitle(event.target.value)}
           onPressEnter={() => void renameThread()}
         />
@@ -499,7 +540,10 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
           autoSize={{ minRows: 3, maxRows: 5 }}
           maxLength={200}
           showCount
-          placeholder="请填写取消原因，例如：费用太高了，我想换一个预算更低的方案"
+          name="adjustment"
+          aria-label="取消原因"
+          autoComplete="off"
+          placeholder="请说明想调整的内容，例如降低年度预算…"
           onChange={(event) => setRejectReason(event.target.value)}
         />
       </Modal>
@@ -540,19 +584,23 @@ function MessageContent({
   planItemStatuses: Record<string, ProductPlanStatus>;
   onSourceClick: (source: ClauseSource, answerContent: string) => void;
 }) {
-  const sources = extractClauseSources(message.additionalInfo);
-  const sourceRefs = buildSourceRefs(message.content, sources);
-  const sourceById = new Map(sources.map((source) => [source.source_id, source]));
+  const { text, cited, ambiguous } = resolveCitations(message.content, message.additionalInfo);
+  const sourceRefs = [...cited.values()];
   return (
     <>
       <MarkdownMessage
-        content={message.content}
-        sourceRefs={sourceRefs.map((item) => ({ sourceId: item.source.source_id, number: item.number }))}
+        content={text}
+        sourceRefs={sourceRefs.map((item) => ({ sourceId: item.source.source_id, number: item.number, label: sourceReferenceLabel(item.source) }))}
         onSourceClick={(sourceId) => {
-          const source = sourceById.get(sourceId);
-          if (source) onSourceClick(source, message.content);
+          const source = cited.get(sourceId)?.source;
+          if (source) onSourceClick(source, text);
         }}
       />
+      {ambiguous.size > 0 && (
+        <p className="source-warning" role="status">
+          引用 {Array.from(ambiguous).join('、')} 对应多个不同条款，无法确定原文。请单独查询该产品。
+        </p>
+      )}
       {sourceRefs.length ? (
         <div className="source-list">
           <strong>引用来源</strong>
@@ -560,10 +608,11 @@ function MessageContent({
             <button
               key={item.source.source_id}
               type="button"
-              onClick={() => onSourceClick(item.source, message.content)}
+              aria-haspopup="dialog"
+              onClick={() => onSourceClick(item.source, text)}
             >
               <span>[{item.number}]</span>
-              <FilePdfOutlined />
+              <FilePdfOutlined aria-hidden="true" />
               <span>{sourceReferenceLabel(item.source)}</span>
             </button>
           ))}
@@ -577,30 +626,6 @@ function MessageContent({
       <PolicyInfoPanel info={message.additionalInfo} />
     </>
   );
-}
-
-function extractClauseSources(info: AdditionalInfo[] | undefined): ClauseSource[] {
-  return (info ?? [])
-    .filter((item): item is Extract<AdditionalInfo, { type: 'clause_sources' }> =>
-      item.type === 'clause_sources',
-    )
-    .flatMap((item) => item.sources);
-}
-
-function buildSourceRefs(content: string, sources: ClauseSource[]) {
-  return sources
-    .map((source) => {
-      const index = findSourceIndex(content, source.source_id);
-      return index >= 0 ? { source, index } : null;
-    })
-    .filter((item): item is { source: ClauseSource; index: number } => item !== null)
-    .sort((left, right) => left.index - right.index)
-    .map((item, index) => ({ ...item, number: index + 1 }));
-}
-
-function findSourceIndex(content: string, sourceId: string): number {
-  const pattern = new RegExp(`\\[?${escapeRegExp(sourceId)}\\]?`);
-  return content.search(pattern);
 }
 
 function ProductInfoPanel({
@@ -709,7 +734,9 @@ function ProductInfoImage({
       {imageUrl && !imageFailed ? (
         <img
           src={imageUrl}
-          alt={name}
+          width={264}
+          height={236}
+          alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
@@ -830,6 +857,7 @@ function ClauseSourceDetail({
         <div>
           <h3>{documentName(source)}</h3>
           <dl>
+            <div><dt>引用编号</dt><dd translate="no">{source.source_id}</dd></div>
             {source.clause_no ? (
               <div>
                 <dt>注册号</dt>
@@ -854,7 +882,7 @@ function ClauseSourceDetail({
             shouldHighlightBlock={(text) => highlightedBlocks.has(normalizeText(text))}
           />
         </div>
-      ) : null}
+      ) : <p className="source-warning">本次检索没有返回条款正文。</p>}
     </div>
   );
 }
@@ -873,7 +901,8 @@ function SectionPath({ value }: { value: unknown }) {
 
 function sourceReferenceLabel(source: ClauseSource): string {
   const registration = source.clause_no ? ` 注册号：${source.clause_no}` : '';
-  return `${documentName(source)}${registration}`;
+  const section = sectionPathParts(source.section_path).join(' / ');
+  return [documentName(source) + registration, section].filter(Boolean).join(' · ');
 }
 
 function documentName(source: ClauseSource): string {
@@ -911,10 +940,11 @@ function buildHighlightedBlocks(answerContent: string, source: ClauseSource): Se
 }
 
 function findReferenceSentence(content: string, sourceId: string): string | null {
-  const normalized = content.replace(/\n+/g, ' ');
-  const pattern = new RegExp(`[^。！？.!?]*\\[?${escapeRegExp(sourceId)}\\]?[^。！？.!?]*[。！？.!?]?`);
-  const match = normalized.match(pattern);
-  return match?.[0]?.replace(new RegExp(`\\[?${escapeRegExp(sourceId)}\\]?`, 'g'), '').trim() || null;
+  const index = content.indexOf('[' + sourceId + ']');
+  if (index < 0) return null;
+  // The model places references after the sentence-ending punctuation.
+  const before = content.slice(0, index).replace(/(?:\s*\[ref-\d+\])*\s*$/, '');
+  return before.match(/[^。！？!?\n]+[。！？!?]?$/)?.[0]?.trim() || null;
 }
 
 function textSimilarity(left: string, right: string): number {
@@ -1024,7 +1054,6 @@ function PlanInterruptCard({
           确认保存方案
         </Button>
         <Button
-          danger
           icon={<StopOutlined />}
           disabled={loading || !interrupt.action.includes('reject')}
           onClick={onReject}
@@ -1183,7 +1212,7 @@ function hasOwn(record: Record<string, unknown>, key: string): boolean {
 }
 
 function normalizeHistoryMessages(messages: ChatMessage[]): ChatMessage[] {
-  return messages.map((message) => ({
+  return messages.filter(message => message.content || message.additional_info).map((message) => ({
     role: message.role,
     content: message.content,
     additionalInfo: normalizeAdditionalInfo(message.additional_info),
@@ -1197,10 +1226,5 @@ function isUnauthorized(reason: unknown): boolean {
 function formatThreadTime(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  const pad = (num: number) => String(num).padStart(2, '0');
-  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }

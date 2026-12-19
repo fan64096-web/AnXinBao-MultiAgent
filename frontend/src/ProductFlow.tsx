@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CalculatorOutlined } from '@ant-design/icons';
 import { Alert, Button, Modal, Spin } from 'antd';
 import { business, BusinessError, errorText, money, readLogin } from './businessClient';
 import { CATEGORY_LABELS } from './categoryLabels';
@@ -23,6 +24,10 @@ export function ProductFlow({ id, close, signIn }: { id: number; close: () => vo
   const [ready,setReady] = useState(false);
   const [quote, setQuote] = useState<Quote>();
   const [orderNo, setOrderNo] = useState('');
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (quote || error) resultRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [quote, error, orderNo]);
   useEffect(() => {
     let active = true;
     business<Product>('/products/'+id).then(p => { if(active) setProduct(p); }).catch(e=>{if(active)setError(errorText(e));});
@@ -55,26 +60,85 @@ export function ProductFlow({ id, close, signIn }: { id: number; close: () => vo
       setOrderNo(result.order_number);
     }catch(e){setError(errorText(e));}finally{setBusy(false);}
   }
-  return <Modal open onCancel={close} footer={null} width={670} title={product?.name ?? '产品详情'}>
-    <div className="biz-form">
-      {error && <Alert type="error" message={error}/>}
-      {product && <><p className="biz-muted">{product.insurer} · {CATEGORY_LABELS[product.category]}</p>
-        <p>{product.description}</p><p>适合人群　{product.target_group || '以产品条款为准'}</p>
-        <div className="biz-chips">{product.highlights?.map(h=><span key={h}>{h}</span>)}</div>
-        <p className="biz-muted">参考年保费 {money(product.min_premium)} 起</p></>}
-      {!ready && <Spin/>}{pricingError && <p>{pricingError}</p>}
-      {fields.length>0 && <form onSubmit={e=>{e.preventDefault();void calculate();}}>
-        <h3>保费试算</h3><div className="biz-fields">{fields.map(f=><label key={f.key}>{f.label}
-          {f.options?.length ? <select disabled={busy || !!orderNo} value={answers[f.key]??''} onChange={e=>{
-            const selected=f.options!.find(o=>String(optValue(o))===e.target.value)!;
-            setAnswers({...answers,[f.key]:optValue(selected)});setQuote(undefined);
-          }}>{f.options.map(o=><option key={String(optValue(o))} value={optValue(o)}>{typeof o==='number'?o.toLocaleString():o.label}</option>)}</select> :
-          <input type={['number','integer','money'].includes(f.type)?'number':'text'} required={f.required}
-            min={f.min} max={f.max} placeholder={f.min!==undefined?f.min+' 至 '+f.max:'请输入'} disabled={busy || !!orderNo}
-            value={answers[f.key]??''} onChange={e=>{setAnswers({...answers,[f.key]:e.target.type==='number' && e.target.value!==''?Number(e.target.value):e.target.value});setQuote(undefined);}}/>}
-        </label>)}</div><Button type="primary" htmlType="submit" loading={busy} disabled={!!orderNo}>计算年保费</Button></form>}
-      {quote && <div className="biz-offer"><span>试算年保费</span><strong>{money(quote.annual_premium)}</strong>
-        <small>{quote.warnings[0]}</small>{orderNo?<p>订单已创建 · {orderNo}　<a href="/account/orders">查看订单</a></p>:
-        <Button onClick={order} loading={busy}>确认创建订单</Button>}</div>}
-    </div></Modal>
+  function updateAnswer(key: string, value: string | number) {
+    setAnswers(current => ({ ...current, [key]: value }));
+    setQuote(undefined);
+  }
+
+  const locked = busy || !!orderNo;
+  return (
+    <Modal open centered onCancel={close} footer={null} width={670} title={product?.name ?? '产品详情'}>
+      <div className="biz-form">
+        {product && (
+          <section className="quote-summary" aria-label="产品信息">
+            <div className="quote-provider">
+              <span className="biz-category">{CATEGORY_LABELS[product.category]}</span>
+              {product.insurer}
+            </div>
+            <p>{product.description}</p>
+            <dl>
+              <div><dt>适合人群</dt><dd>{product.target_group || '以产品条款为准'}</dd></div>
+              <div><dt>参考年保费</dt><dd><b>{money(product.min_premium)}</b>{product.min_premium != null && ' 起'}</dd></div>
+            </dl>
+            {!!product.highlights?.length && (
+              <div className="biz-chips">{product.highlights.map(h => <span key={h}>{h}</span>)}</div>
+            )}
+          </section>
+        )}
+        {!ready && <Spin aria-label="正在加载试算信息…" />}
+        {pricingError && <p role="status">{pricingError}</p>}
+        {fields.length > 0 && (
+          <form onSubmit={e => { e.preventDefault(); void calculate(); }}>
+            <h3 className="quote-heading"><CalculatorOutlined aria-hidden="true" />保费试算</h3>
+            <div className="biz-fields">
+              {fields.map(f => (
+                <label key={f.key}>{f.label}
+                  {f.options?.length ? (
+                    <select name={f.key} disabled={locked} value={answers[f.key] ?? ''} onChange={e => {
+                      const option = f.options?.find(o => String(optValue(o)) === e.target.value);
+                      if (option !== undefined) updateAnswer(f.key, optValue(option));
+                    }}>
+                      {f.options.map(o =>
+                        <option key={String(optValue(o))} value={optValue(o)}>
+                          {typeof o === 'number' ? o.toLocaleString('zh-CN') : o.label}
+                        </option>
+                      )}
+                    </select>
+                  ) : (
+                    <input name={f.key} type={['number','integer','money'].includes(f.type) ? 'number' : 'text'}
+                      autoComplete="off" required={f.required} min={f.min} max={f.max} disabled={locked}
+                      inputMode={f.type === 'integer' ? 'numeric' : f.type === 'money' ? 'decimal' : undefined}
+                      placeholder={f.min !== undefined && f.max !== undefined ? f.min + ' 至 ' + f.max + '…' : '请输入' + f.label + '…'}
+                      value={answers[f.key] ?? ''} onChange={e => {
+                        const { value, type } = e.target;
+                        updateAnswer(f.key, type === 'number' && value !== '' ? Number(value) : value);
+                      }}
+                    />
+                  )}
+                </label>
+              ))}
+            </div>
+            <Button type="primary" htmlType="submit" loading={busy && !quote} disabled={!!orderNo || (busy && !!quote)}>
+              计算年保费
+            </Button>
+          </form>
+        )}
+        {(error || quote) && (
+          <div ref={resultRef} aria-live="polite" className="biz-form quote-result">
+            {error && <Alert type="error" showIcon message={error} />}
+            {quote && (
+              <div className="biz-offer">
+                <span>试算年保费</span>
+                <strong>{money(quote.annual_premium)}</strong>
+                {quote.warnings?.map(warning => <small key={warning}>{warning}</small>)}
+                {orderNo
+                  ? <p>订单已创建 · <span translate="no">{orderNo}</span>　<a href="/account/orders">查看订单</a></p>
+                  : <Button type="primary" onClick={order} loading={busy}>确认创建订单</Button>}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
 }

@@ -3,12 +3,19 @@ import type { AdditionalInfo, AdditionalPolicy, AdditionalProduct, ClauseSource 
 export function normalizeAdditionalInfo(raw: unknown): AdditionalInfo[] {
   if (!raw) return [];
   if (Array.isArray(raw)) {
+    if (raw.length && raw.every(item => item && typeof item === 'object' && 'source_id' in item)) {
+      return sourceInfo(raw);
+    }
+    if (raw.length && raw.every(item => item?.type === 'clause_sources')) {
+      return raw.flatMap(item => sourceInfo(item.sources));
+    }
     if (looksLikePolicies(raw)) return policyInfo(raw);
     return productInfo(raw, inferProductTitle(raw));
   }
   if (typeof raw !== 'object') return [];
 
   const record = raw as Record<string, unknown>;
+  if (record.type === 'additional_info') return normalizeAdditionalInfo(record.data);
   const wrappedSources = record.clause_sources ?? record.sources;
   if (wrappedSources) {
     return sourceInfo(wrappedSources);
@@ -47,18 +54,23 @@ function policyInfo(raw: unknown): AdditionalInfo[] {
 }
 
 function normalizeSources(raw: unknown): ClauseSource[] {
+  if (!raw || typeof raw !== 'object') return [];
   const entries: Array<[string | undefined, unknown]> = Array.isArray(raw)
     ? raw.map((item) => [undefined, item])
     : Object.entries(raw as Record<string, unknown>);
   return entries
     .filter((entry): entry is [string | undefined, Record<string, unknown>] =>
-      Boolean(entry[1]) && typeof entry[1] === 'object',
+      !!entry[1] && typeof entry[1] === 'object' && !Array.isArray(entry[1]) &&
+      ['content', 'clause_name', 'document_name', 'clause_no'].every(key => {
+        const value = (entry[1] as Record<string, unknown>)[key];
+        return value == null || typeof value === 'string';
+      }),
     )
-    .map(([sourceId, item]) => ({
+    .map<ClauseSource>(([sourceId, item]) => ({
       ...item,
       source_id: String(item.source_id ?? sourceId ?? ''),
     }))
-    .filter((item) => item.source_id);
+    .filter((item) => item.source_id && (item.content || item.clause_name || item.document_name));
 }
 
 function normalizeProducts(raw: unknown): AdditionalProduct[] {
@@ -96,6 +108,7 @@ export function attachInfoToLastAssistantMessage<T extends { role: string; addit
 ): T[] {
   if (info.length === 0) return messages;
   for (let index = messages.length - 1; index >= 0; index -= 1) {
+    if (messages[index].role === 'user') break;
     if (messages[index].role === 'assistant') {
       const next = [...messages];
       next[index] = {

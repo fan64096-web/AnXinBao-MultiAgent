@@ -155,8 +155,8 @@ export async function streamChat(
   let buffer = '';
   while (true) {
     const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
     if (done) break;
-    buffer += decoder.decode(value, { stream: true });
     const parts = buffer.split(/\r?\n\r?\n/);
     buffer = parts.pop() ?? '';
     parts.forEach((eventText) => handleSseEvent(eventText, handlers));
@@ -178,7 +178,7 @@ function handleSseEvent(
   const event = lines.find((line) => line.startsWith('event:'))?.slice(6).trim();
   const data = lines
     .filter((line) => line.startsWith('data:'))
-    .map((line) => line.slice(5).trimStart())
+    .map((line) => line.slice(5).replace(/^ /, ''))
     .join('\n');
   if (!data) return;
   if (event === 'message') {
@@ -190,8 +190,16 @@ function handleSseEvent(
     if (interrupt) handlers.onInterrupt?.(interrupt);
     return;
   }
-  if (event === 'additional_info') {
-    handlers.onAdditionalInfo?.(parseJsonLike(data) ?? data);
+  // FastAPI forwards the custom writer's data as additional_info. Also accept
+  // the original envelope when a transport exposes the custom event directly.
+  if (event === 'additional_info' || event === 'custom') {
+    const payload = parseJsonLike(data);
+    if (!payload || typeof payload !== 'object') return;
+    if ('type' in payload && payload.type === 'additional_info' && 'data' in payload) {
+      handlers.onAdditionalInfo?.(payload.data);
+    } else if (event === 'additional_info') {
+      handlers.onAdditionalInfo?.(payload);
+    }
   }
 }
 

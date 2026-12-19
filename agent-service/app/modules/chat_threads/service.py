@@ -45,13 +45,25 @@ class ChatThreadService:
             raise ChatThreadNotFoundException()
         config = {"configurable": {"thread_id": str(thread_id)}}
         snapshot = await self.agent.aget_state(config)
+        state = snapshot.values
+        additional_info = state.get("additional_info") or {}
         messages =[]
-        for message in snapshot.values.get("messages", []):
+        for message in state.get("messages", []):
             if isinstance(message, HumanMessage):
                 role ="user"
+                messages.append(ChatMessageResponse(role=role, content=message.text))
             elif isinstance(message, AIMessage):
+                if message.tool_calls or not message.text:
+                    continue
                 role ="assistant"
+                sources = additional_info.get(str(message.id))
+                messages.append(ChatMessageResponse(role=role, content=message.text,additional_info=sources))
             else:
                 continue
-            messages.append(ChatMessageResponse(role=role, content=message.text))
-        return ChatHistoryResponse(thread_id=thread_id, messages=messages)
+        interrupts = snapshot.interrupts
+
+        return ChatHistoryResponse(
+            thread_id=thread_id,
+            messages=messages,
+            interrupt=interrupts[0].value if interrupts else None,
+        )

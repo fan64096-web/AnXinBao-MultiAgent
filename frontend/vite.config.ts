@@ -8,6 +8,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: { manualChunks: { react: ['react', 'react-dom'] } },
+      },
+    },
     server: {
       port: 5173,
       proxy: {

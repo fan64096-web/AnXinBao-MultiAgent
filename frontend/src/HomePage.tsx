@@ -6,6 +6,7 @@ import {
 import { Alert, Button, Empty, Modal, Segmented, Skeleton } from 'antd';
 import { useEffect, useState } from 'react';
 
+import './homePage.css';
 import { listProducts } from './api';
 import { AuthModal } from './AuthModal';
 import { CATEGORY_LABELS } from './categoryLabels';
@@ -93,7 +94,6 @@ export function HomePage({
           <nav className="site-nav" aria-label="主导航">
             <a className="is-active" href="#products">保险产品</a>
             <a href="#service">服务保障</a>
-            <a href="/business-lab">业务接口联调</a>
           </nav>
           <div className="site-actions">
             {session ? (
@@ -112,7 +112,7 @@ export function HomePage({
         </div>
       </header>
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <section className="intro-band">
           <div>
             <h1>选对保障，更从容地面对生活</h1>

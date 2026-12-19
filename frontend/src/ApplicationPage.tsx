@@ -5,14 +5,14 @@ import {
   HeartOutlined,
   IdcardOutlined,
   PayCircleOutlined,
-  SafetyCertificateOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Steps } from 'antd';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { Brand } from './Brand';
 import { markPlanItemInsured } from './api';
-import { BusinessError } from './businessClient';
-import type { AuthSession } from './types';
+import { business, BusinessError } from './businessClient';
+import type { AuthSession, Product } from './types';
 
 interface ApplicationPageProps {
   session: AuthSession;
@@ -38,6 +38,16 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
   const [paid, setPaid] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [product, setProduct] = useState<Product>();
+  useEffect(() => {
+    if (!productId || !/^\d+$/.test(productId)) return;
+    let active = true;
+    business<Product>('/products/' + productId)
+      .then(value => { if (active) setProduct(value); })
+      .catch(() => { if (active) setProduct(undefined); });
+    return () => { active = false; };
+  }, [productId]);
+
   async function pay() {
     if (!planId || !itemId || paying || paid) return;
     setPaying(true);
@@ -61,27 +71,29 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
   return (
     <div className="application-page">
       <header className="advisor-header">
-        <div className="brand">
-          <span className="brand__mark"><SafetyCertificateOutlined /></span>
-          <span><strong>安心保</strong><small>投保流程</small></span>
-        </div>
+        <Brand context="投保流程" />
         <div>
           <span>{session.user.displayName || session.user.username}</span>
           <Button icon={<ArrowLeftOutlined />} onClick={onBack}>返回顾问</Button>
         </div>
       </header>
 
-      <main className="application-shell">
+      <main className="application-shell" id="main-content" tabIndex={-1}>
         <section className="application-header">
           <div>
-            <span>当前产品</span>
-            <h1>{productId ? `产品 ID：${productId}` : '未选择产品'}</h1>
-            <p>投保以页面流程为主，顾问负责解释条款、填写项和注意事项。</p>
+            <span>投保演示</span>
+            <h1>{product?.name || (productId ? '产品编号 ' + productId : '未选择产品')}</h1>
+            <p>{product?.insurer && product.insurer + ' · '}如需了解条款或填写要求，可返回咨询智能顾问。</p>
           </div>
         </section>
 
         <section className="application-flow">
-          <Steps current={paid ? APPLICATION_STEPS.length : currentStep} items={APPLICATION_STEPS} />
+          <Steps responsive={false} current={paid ? APPLICATION_STEPS.length : currentStep} items={APPLICATION_STEPS} />
+          <div className="compact-progress" role="progressbar" aria-label="投保进度" aria-valuenow={currentStep + 1} aria-valuemin={1} aria-valuemax={APPLICATION_STEPS.length}>
+            {APPLICATION_STEPS.map((step, i) => (
+              <span key={step.title} className={paid || i <= currentStep ? 'is-done' : ''} />
+            ))}
+          </div>
           {error ? <Alert showIcon type="error" message={error} /> : null}
           {paid ? (
             <Alert
@@ -92,19 +104,19 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
             />
           ) : (
             <div className="application-step-body">
-              <h2>{APPLICATION_STEPS[currentStep].title}</h2>
-              <p>演示版本暂不填写本步骤内容，点击按钮直接进入下一步。</p>
+              <h2 aria-live="polite">{APPLICATION_STEPS[currentStep].title}<small>第 {currentStep + 1} 步，共 {APPLICATION_STEPS.length} 步</small></h2>
+              <p>{isLastStep ? '此操作仅更新演示方案的投保状态，不会实际扣款。' : '演示流程无需填写本步信息，可直接进入下一步。'}</p>
               {!planId || !itemId ? (
                 <Alert
                   showIcon
                   type="warning"
                   message="缺少方案项信息"
-                  description="当前入口没有携带 plan_id 或 item_id，无法在支付后更新投保状态。请从保险方案产品卡片进入投保流程。"
+                  description="请从智能顾问提供的保险方案中选择产品，再进入投保流程。"
                 />
               ) : null}
               <div className="application-actions">
                 {currentStep > 0 ? (
-                  <Button onClick={() => setCurrentStep((step) => step - 1)}>上一步</Button>
+                  <Button disabled={paying} onClick={() => setCurrentStep((step) => step - 1)}>上一步</Button>
                 ) : null}
                 {isLastStep ? (
                   <Button
@@ -114,7 +126,7 @@ export function ApplicationPage({ session, onBack, onSessionExpired }: Applicati
                     disabled={!planId || !itemId}
                     onClick={() => void pay()}
                   >
-                    支付
+                    模拟支付
                   </Button>
                 ) : (
                   <Button type="primary" onClick={() => setCurrentStep((step) => step + 1)}>

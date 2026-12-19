@@ -63,6 +63,9 @@ export async function business<T>(path: string, method: Verb = 'GET', body?: unk
   return readJson<T>(response);
 }
 export const money = (value: string | number | null | undefined) =>
-  value == null ? '—' : '¥' + Number(value).toLocaleString('zh-CN', {maximumFractionDigits: 2});
+  value == null ? '—' : '¥' + Number(value).toLocaleString('zh-CN', {
+    minimumFractionDigits: Number(value) % 1 ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
 export const dateText = (v?: string | null) => v ? new Date(v).toLocaleDateString('zh-CN') : '—';
 export function errorText(e: unknown) { return e instanceof Error ? e.message : '请求失败，请重试'; }

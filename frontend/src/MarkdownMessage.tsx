@@ -11,6 +11,7 @@ interface MarkdownMessageProps {
 export interface SourceReference {
   sourceId: string;
   number: number;
+  label: string;
 }
 
 export function MarkdownMessage({
@@ -242,7 +243,7 @@ function renderInline(
     ? sourceRefs.map((item) => escapeRegExp(item.sourceId)).join('|')
     : '';
   const pattern = new RegExp(
-    `(\\[[^\\]]+\\]\\([^)]+\\)|\\*\\*[^*]+\\*\\*|\`[^\`]+\`${sourcePattern ? `|\\[?(?:${sourcePattern})\\]?` : ''})`,
+    `(\\[[^\\]]+\\]\\([^)]+\\)|\\*\\*[^*]+\\*\\*|\`[^\`]+\`${sourcePattern ? `|\\[(?:${sourcePattern})\\]` : ''})`,
     'g',
   );
   let lastIndex = 0;
@@ -274,6 +275,9 @@ function renderInline(
           <button
             className="source-citation"
             key={match.index}
+            aria-label={`查看引用 ${source.number}，${source.label}`}
+            title={source.label}
+            aria-haspopup="dialog"
             type="button"
             onClick={() => onSourceClick?.(source.sourceId)}
           >

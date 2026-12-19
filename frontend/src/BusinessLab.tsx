@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Input, Space, Tag } from 'antd';
+import { ArrowLeftOutlined, SendOutlined } from '@ant-design/icons';
+import { Brand } from './Brand';
 import { API_BASE } from './api';
 import { endpoints, type BusinessEndpoint } from './businessEndpoints';
 
@@ -95,14 +97,14 @@ function RequestForm({ endpoint, token, setToken, outcome, report }: {
       {endpoint.auth && <span>{token ? '将携带 Bearer token' : '当前未登录，可直接测试未认证响应'}</span>}
       {[...pathKeys, ...Object.keys(endpoint.query ?? {})].map(key => <label key={key}>
         {key} {key === 'categories' ? '（多个分类用逗号隔开）' : ''}
-        <Input value={fields[key] ?? ''} placeholder={pathKeys.includes(key) ? '输入列表接口返回的 ID' : '可留空'}
+        <Input name={key} autoComplete="off" spellCheck={false} value={fields[key] ?? ''} placeholder={pathKeys.includes(key) ? '输入列表接口返回的 ID…' : '可留空…'}
           onChange={event => setFields({ ...fields, [key]: event.target.value })} />
       </label>)}
       {endpoint.body && <label>请求体 JSON（可编辑）
-        <Input.TextArea rows={10} value={body} onChange={event => setBody(event.target.value)} />
+        <Input.TextArea name="requestBody" autoComplete="off" spellCheck={false} rows={10} value={body} onChange={event => setBody(event.target.value)} />
       </label>}
       {error && <Alert type="warning" message={error} />}
-      <Button type="primary" loading={busy} onClick={send}>发送请求</Button>
+      <Button icon={<SendOutlined />} type="primary" loading={busy} onClick={send}>发送请求</Button>
       {outcome && <div aria-live="polite">
         <Tag color={outcome.ok ? 'green' : 'red'}>{outcome.status}</Tag>
         <code style={{ overflowWrap: 'anywhere' }}>{endpoint.method} {outcome.url}</code>
@@ -118,12 +120,16 @@ export function BusinessLab() {
   const [token, setToken] = useState('');
   const [results, setResults] = useState<Record<number, Outcome>>({});
   const endpoint = endpoints[selected];
-  return <main style={{ maxWidth: 900, margin: '24px auto', padding: '0 16px' }}>
-    <a href="/">返回商城</a>
-    <h1>保险业务接口联调</h1>
+  return <>
+    <header className="advisor-header">
+      <Brand />
+      <Button icon={<ArrowLeftOutlined />} href="/">返回商城</Button>
+    </header>
+    <main className="business-lab" id="main-content" tabIndex={-1}>
+    <h1>接口工作台</h1>
     <Space direction="vertical" size="middle" style={{ width: '100%' }}>
       <label>接口
-        <select style={{ display: 'block', padding: 8, width: '100%' }} value={selected}
+        <select name="endpoint" value={selected}
           onChange={event => setSelected(Number(event.target.value))}>
           {groups.map(group => <optgroup key={group} label={group}>
             {endpoints.map((item, index) => item.group === group && <option key={index} value={index}>
@@ -133,10 +139,10 @@ export function BusinessLab() {
         </select>
       </label>
       <label>Access token（登录后自动填入，也可粘贴）
-        <Input.Password value={token} onChange={event => setToken(event.target.value)} autoComplete="off" />
+        <Input.Password name="accessToken" value={token} onChange={event => setToken(event.target.value)} autoComplete="off" />
       </label>
       <RequestForm key={selected} endpoint={endpoint} token={token} setToken={setToken}
         outcome={results[selected]} report={value => setResults(previous => ({ ...previous, [selected]: value }))} />
     </Space>
-  </main>;
+  </main></>;
 }

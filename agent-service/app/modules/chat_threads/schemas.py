@@ -1,6 +1,6 @@
 from datetime import datetime
 from uuid import UUID
-
+from typing import Literal, Any
 from pydantic import Field, field_validator
 from app.common.shemas import BaseSchema
 
@@ -21,7 +21,7 @@ class ChatThreadResponse(BaseSchema):
     title: str
     created_at: datetime
     updated_at: datetime
-from typing import Literal
+
 
 
 
@@ -30,10 +30,11 @@ class ChatMessageResponse(BaseSchema):
 
     role: Literal["user", "assistant"]
     content: str
-
+    additional_info: dict[str, Any] | None = None
 
 class ChatHistoryResponse(BaseSchema):
     """会话历史响应"""
 
     thread_id: UUID
     messages: list[ChatMessageResponse]
+    interrupt: dict[str, Any] | None = None

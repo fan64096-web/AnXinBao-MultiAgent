@@ -1,10 +1,11 @@
 
 from langchain_core.messages import AIMessage, BaseMessage
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-
+from .claim_agent import init_claim_agent
 from langgraph.graph import StateGraph,START, END
 from langgraph.types import Command
-
+import json
+from langchain_core.messages import HumanMessage, ToolMessage
 from app.agents.schemas import InsuranceAgentState
 from .chitchat import init_chitchat_agent
 from .insurance_advisor import init_insurance_advisor
@@ -51,34 +52,69 @@ def find_previous_ai_message(messages: list[BaseMessage]) -> str:
             return message.text
     # 如果是空消息
     return ""
+async def save_clause_sources(state: InsuranceAgentState):
+    """保存本轮AI回复的条款引用信息"""
 
+    messages = state["messages"]
+    ai_message = messages[-1]
+    sources = {}
+
+    for message in reversed(messages):
+        # 只处理本轮对话
+        if isinstance(message, HumanMessage):
+            break
+
+        if isinstance(message, ToolMessage) and message.name == "query_product_clause":
+            try:
+                sources.update(json.loads(message.content))
+            except json.JSONDecodeError:
+                continue
+
+    if not sources:
+        return {}
+
+    return {
+        "additional_info": {
+            ai_message.id: sources
+        }
+    }
 async def claim_node(
         state: InsuranceAgentState,
 ):
     return {"messages": [AIMessage("理赔工作流暂未接入。")]}
 async def human_handoff_node(
-        state: InsuranceAgentState,
+    state: InsuranceAgentState,
 ):
-    return {"messages": [AIMessage("已记录转人工请求，后续可接入人工客服系统。")]}
+    return {
+        "messages": [
+            AIMessage("如需人工协助，请通过官方客服渠道联系我们。")
+        ]
+    }
 async def fallback_node(
-        state: InsuranceAgentState,
+    state: InsuranceAgentState,
 ):
-    return {"messages": [AIMessage("我还不能确定你的需求，请说明是想咨询保险、推荐方案还是办理理赔。")]}
+    return {
+        "messages": [
+            AIMessage("方便再具体说说您的需求吗？无论是了解保险产品、挑选保障方案，还是咨询理赔流程，我都可以帮您。")
+        ]
+    }
 
 def init_insurance_orchestrator(
     checkpointer: AsyncPostgresSaver
 ):
     builder = StateGraph(InsuranceAgentState)
     builder.add_node("route", route_node)
+    builder.add_node("save_clause_sources",save_clause_sources)
     builder.add_node("chitchat", init_chitchat_agent())
     builder.add_node("recommendation_plan", init_insurance_advisor())
-    builder.add_node("claim", claim_node)
+    builder.add_node("claim", init_claim_agent())
     builder.add_node("human_handoff", human_handoff_node)
     builder.add_node("fallback", fallback_node)
     builder.add_edge(START, "route")
     builder.add_edge("chitchat", END)
-    builder.add_edge("recommendation_plan", END)
-    builder.add_edge("claim", END)
+    builder.add_edge("recommendation_plan","save_clause_sources")
+    builder.add_edge("save_clause_sources",END)
+    builder.add_edge("claim", "save_clause_sources")
     builder.add_edge("human_handoff", END)
     builder.add_edge("fallback", END)
     return builder.compile(checkpointer=checkpointer)

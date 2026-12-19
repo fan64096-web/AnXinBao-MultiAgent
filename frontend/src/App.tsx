@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, useCallback, useEffect, useState } from 'react';
 
-import { AdvisorPage } from './AdvisorPage';
-import { BusinessLab } from './BusinessLab';
 import { BusinessPortal } from './BusinessPortal';
-import { sections, type Section } from './BusinessAccount';
-import { ApplicationPage } from './ApplicationPage';
+import { sections, type Section } from './accountSections';
 import { readLogin, saveLogin } from './businessClient';
 import type { AuthSession } from './types';
+
+const AdvisorPage = lazy(() => import('./AdvisorPage').then(m => ({ default: m.AdvisorPage })));
+const ApplicationPage = lazy(() => import('./ApplicationPage').then(m => ({ default: m.ApplicationPage })));
+const BusinessLab = lazy(() => import('./BusinessLab').then(m => ({ default: m.BusinessLab })));
 
 function navigate(path: string) {
   window.history.pushState({}, '', path);
@@ -37,6 +38,13 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const current = path.split('/')[2] as Section;
+    const title = path === '/advisor' ? '智能顾问' : path === '/apply' ? '投保流程'
+      : path === '/business-lab' ? '接口工作台' : sections[current]?.name || '保险商城';
+    document.title = '安心保 · ' + title;
+  }, [path]);
+
   const sessionExpired = useCallback(() => saveLogin(null), []);
   const session: AuthSession | null = login ? {
     user: {
@@ -50,11 +58,11 @@ export default function App() {
   if (path === '/business-lab') return <BusinessLab />;
   const section = path.split('/')[2] as Section;
   if (path.startsWith('/account/') && Object.prototype.hasOwnProperty.call(sections, section)) {
-    return <BusinessPortal section={section} />;
+    return <BusinessPortal login={login} section={section} />;
   }
 
   if ((path === '/advisor' || path === '/apply') && !session) {
-    return <BusinessPortal key={path} loginFor={path === '/advisor' ? '智能客服' : '投保流程'} />;
+    return <BusinessPortal login={login} key={path} loginFor={path === '/advisor' ? '智能顾问' : '投保流程'} />;
   }
 
   if (path === '/advisor' && session) {
@@ -79,5 +87,5 @@ export default function App() {
     );
   }
 
-  return <BusinessPortal />;
+  return <BusinessPortal login={login} />;
 }
