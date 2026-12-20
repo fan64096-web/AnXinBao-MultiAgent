@@ -418,6 +418,12 @@ article.biz-card::before {
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
+.order-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+.order-actions .ant-btn { min-height: 44px; }
+.demo-confirm { padding: 12px 0 6px; gap: 12px; }
+.demo-receipt { display: flex; align-items: center; gap: 12px; color: var(--pine); }
+.demo-receipt .anticon { font-size: 24px; }
+.demo-receipt small { display: block; }
 .biz-dl:empty { display: none; }
 .biz-dl span { color: var(--muted); }
 .biz-dl b { overflow-wrap: anywhere; }

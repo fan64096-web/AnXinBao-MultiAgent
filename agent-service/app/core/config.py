@@ -66,11 +66,12 @@ class RAGSettings(EnvSettings):
     mineru_token: str = Field(alias="MINERU_TOKEN")
     milvus_host: str = Field(alias="MILVUS_HOST", default="localhost")
     milvus_port: int = Field(alias="MILVUS_PORT", default=19530)
-
+    milvus_uri: str = Field(alias="MILVUS_URI", default="")
+    milvus_token: str = Field(alias="MILVUS_TOKEN", default="")
     @computed_field
     @property
     def milvus_url(self) -> str:
-        return f"http://{self.milvus_host}:{self.milvus_port}"
+        return self.milvus_uri or f"http://{self.milvus_host}:{self.milvus_port}"
 class Settings(BaseSettings):
     app: AppSettings = Field(default_factory=AppSettings)
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)

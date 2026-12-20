@@ -1,0 +1,53 @@
+name: anxinbao
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: insurance
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+    volumes:
+      - /srv/data/anxinbao/postgres:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d insurance"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  backend:
+    profiles: [app]
+    build: ../../agent-service
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: /etc/apps/anxinbao/app.env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: insurance
+      DB_USER: insurance
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      APP_DEBUG: "false"
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthy', timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  web:
+    profiles: [app]
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_HOST: backend
+      BACKEND_PORT: "8001"
+    volumes:
+      - ../../frontend/dist:/usr/share/nginx/html:ro
+      - ../../frontend/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "127.0.0.1:8080:80"

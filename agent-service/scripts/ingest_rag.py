@@ -46,7 +46,10 @@ def create_vector_store() -> Milvus:
             analyzer_params={"type": "chinese"}
         ),
         vector_field=["dense", "sparse"],
-        connection_args={"uri": settings.rag.milvus_url},
+        connection_args={
+            "uri": settings.rag.milvus_url,
+            "token": settings.rag.milvus_token,
+        },
         auto_id=True,
     )
 

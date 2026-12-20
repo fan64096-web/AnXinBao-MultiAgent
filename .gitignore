@@ -30,3 +30,14 @@ dist/
 *.bak
 .DS_Store
 Thumbs.db
+
+# Private deployment files and generated uploads
+*.env
+*.tar.gz
+*.zip
+*.crt
+*.p8
+*.jks
+*.ppk
+/工作区/
+/deploy/production/tls/

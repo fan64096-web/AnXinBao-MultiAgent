@@ -1,0 +1,14 @@
+**
+!app/
+!app/**
+!scripts/
+!scripts/ingest_rag.py
+!data/
+!data/raw/
+!data/raw/**
+!resources/
+!resources/*.pdf
+!uv.lock
+!pyproject.toml
+**/__pycache__/
+**/.env*

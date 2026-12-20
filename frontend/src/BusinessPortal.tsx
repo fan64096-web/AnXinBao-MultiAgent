@@ -227,7 +227,7 @@ export function BusinessPortal({ login, section, loginFor }: PortalProps) {
             <Button type="primary" onClick={() => setAuth(true)}>登录账号</Button>
           </section>
         ) : section && login ? (
-          <BusinessAccount key={section + login.user.id} section={section} />
+          <BusinessAccount key={section + login.user.id} userId={login.user.id} section={section} />
         ) : (
           <>
             <section className="biz-hero">
@@ -259,6 +259,11 @@ export function BusinessPortal({ login, section, loginFor }: PortalProps) {
           </>
         )}
       </main>
+      {!section && !loginFor && (
+        <footer className="biz-wrap demo-footer">
+          本项目为个人技术实践作品，仅用于教学演示，不提供真实保险销售、承保及理赔服务。
+        </footer>
+      )}
       <Suspense fallback={<Spin fullscreen tip="正在加载…" />}>
         {id !== undefined && <ProductFlow key={id} id={id} close={() => setId(undefined)} signIn={() => setAuth(true)} />}
         {auth && <LoginBox close={() => setAuth(false)} />}

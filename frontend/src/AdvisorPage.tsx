@@ -481,6 +481,7 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
             <Input.TextArea
               id="advisor-question"
               aria-label="咨询内容"
+              aria-describedby="advisor-demo-note"
               value={input}
               autoSize={{ minRows: 1, maxRows: 4 }}
               name="question"
@@ -499,6 +500,9 @@ export function AdvisorPage({ session, onBack, onSessionExpired, onApplyProduct 
               发送
             </Button>
           </div>
+          <small className="advisor-demo-note" id="advisor-demo-note">
+            内容由 AI 生成，仅供教学演示，请勿输入真实敏感信息。
+          </small>
         </section>
       </main>
       <Modal

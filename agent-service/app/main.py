@@ -1,6 +1,6 @@
 import sys
 from contextlib import asynccontextmanager
-
+from dashscope import close_shared_aio_session
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -30,6 +30,7 @@ async def lifespan(app: FastAPI):
         close_rag()
         await close_checkpointer()
         await close_database()
+        await close_shared_aio_session()
 app = FastAPI(
     title=settings.app.name,
     debug=settings.app.debug,

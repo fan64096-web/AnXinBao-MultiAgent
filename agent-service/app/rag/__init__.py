@@ -24,7 +24,11 @@ _vector_store = Milvus(
         collection_name="insurance_collection",
         builtin_function=BM25BuiltInFunction(analyzer_params={"type": "chinese"}),
         vector_field=["dense", "sparse"],
-        connection_args={"uri": settings.rag.milvus_url},
+        connection_args={
+            "uri": settings.rag.milvus_url,
+            "token": settings.rag.milvus_token,
+        },
+
         auto_id=True,
 )
 pipeline = RAGPipeline(_vector_store)

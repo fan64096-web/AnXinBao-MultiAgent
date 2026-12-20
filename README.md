@@ -14,7 +14,7 @@
 
 需要 Python 3.14、uv、Node.js 和 Docker Compose。
 
-1. 将 `deploy/.env.example` 复制为 `deploy/.env`，填写 `POSTGRES_PASSWORD` 和 `MINIO_ROOT_PASSWORD`。将 `deploy/milvus/user.yaml.example` 复制为 `deploy/milvus/user.yaml`，填入用于重排的千问 AI 平台 API Key。在 `deploy/` 下运行 `docker compose up -d`。
+1. 将 `deploy/.env.example` 复制为 `deploy/.env`，填写 `POSTGRES_PASSWORD` 和 `MINIO_ROOT_PASSWORD`。将 `deploy/milvus/user.yaml.example` 复制为 `deploy/milvus/user.yaml`，保留示例占位值即可，当前重排由后端调用。在 `deploy/` 下运行 `docker compose up -d`。
 2. 将 `agent-service/.env.example` 复制为 `agent-service/.env`，填写数据库密码、JWT 签名密钥、DeepSeek API Key、DashScope API Key 和 MinerU Token。数据库密码要与部署配置一致。如果 Docker 运行在虚拟机上，修改 `DB_HOST` 和 `MILVUS_HOST`。
 3. 在 `agent-service/` 下运行 `uv sync --locked`，再运行 `uv run python -m app.main`。后端默认监听 `8001`，接口文档位于 `/docs`。
 4. 在 `frontend/` 下运行 `npm ci` 和 `npm run dev`。打开 [本地商城](http://localhost:5173/)，注册测试账号。
@@ -28,3 +28,27 @@ uv run python scripts/ingest_rag.py
 ```
 
 脚本会解析条款、生成向量，将子块写入 Milvus，并将父块写入 PostgreSQL。初始化数据用于教学演示。
+
+## 检索和演示
+
+- 条款查询按产品过滤，融合稠密向量和 BM25 检索结果。应用层使用 DashScope 对最多 20 个候选子块精排，失败时回退到 RRF 顺序，再按父块编号去重。
+- 远程 Milvus 可通过 `MILVUS_URI` 和 `MILVUS_TOKEN` 配置。本地模式保留 `MILVUS_HOST` 和 `MILVUS_PORT`。服务与导入脚本应使用同一集群和 PostgreSQL 数据库。
+- 订单模拟支付结果按账号保存在当前浏览器。取消订单调用后端，结果不明确时回查一次。请使用虚构信息演示。
+
+## Ubuntu 单机部署
+
+以下配置使用外部 Milvus，适用于首次部署。已有数据库请先备份并沿用原有密码，初始化 SQL 只在空数据目录执行。
+
+1. 在仓库根目录运行 `(cd frontend && npm ci && npm run build)`，然后进入 `deploy/production`，后续命令在此目录执行。
+2. 为部署用户创建权限为 700 的 `/etc/apps/anxinbao`，准备 `/srv/data/anxinbao/postgres` 数据目录。运行 `sh init-config.sh` 生成 db.env 和 app.env，已有配置不会被覆盖。
+3. 在服务器的 app.env 填写模型、解析服务和 Milvus 连接信息。不要将凭据放进仓库。执行以下命令启动数据库、导入条款并启动应用。已导入的知识库无需重复导入。
+
+```bash
+dc() { sudo docker compose --env-file /etc/apps/anxinbao/db.env --profile app "$@"; }
+dc up -d --wait postgres
+dc build backend
+dc run --rm --no-deps --user "$(id -u):$(id -g)" -v /etc/apps/anxinbao/app.env:/app/.env:ro backend /app/.venv/bin/python scripts/ingest_rag.py
+dc up -d backend web
+```
+
+前端默认仅监听服务器本机的 8080 端口，数据库和 API 不发布宿主机端口。`install-gateway.sh` 和 `install-backup.sh` 是可选的独立运维脚本，执行前请核对端口、目录和容器名称。
