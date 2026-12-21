@@ -1,6 +1,6 @@
-# 安心保 · AnXinBao MultiAgent
+# 保险智管家 · AnXinBao MultiAgent
 
-安心保是一个保险商城与多工作流客服的学习项目。商城包含用户认证、产品查询、保费试算、保险方案、保单、理赔和订单。客服用 LangGraph 路由用户意图，以 SSE 推送回复，支持基于保险条款的 RAG 检索。
+保险智管家是一个保险商城与多工作流客服的学习项目。商城包含用户认证、产品查询、保费试算、保险方案、保单、理赔和订单。客服用 LangGraph 路由用户意图，以 SSE 推送回复，支持基于保险条款的 RAG 检索。
 
 ## 项目结构
 
@@ -9,6 +9,8 @@
 | `frontend/` | React、TypeScript 和 Ant Design 前端 |
 | `agent-service/` | FastAPI 业务接口、LangGraph 客服和 RAG 导入脚本 |
 | `deploy/` | PostgreSQL、Milvus、对象存储及初始化 SQL |
+
+前端入口位于 `frontend/src/main.tsx`。路由和商城外框放在 `app/`，业务模块放在 `features/`，公共请求、模型和组件放在 `shared/`，图标与品牌资源放在 `assets/`。在 `frontend/` 运行 `node --test tests/citations.test.mjs` 可以验证引用溯源。
 
 ## 本地运行
 
@@ -34,6 +36,9 @@ uv run python scripts/ingest_rag.py
 - 条款查询按产品过滤，融合稠密向量和 BM25 检索结果。应用层使用 DashScope 对最多 20 个候选子块精排，失败时回退到 RRF 顺序，再按父块编号去重。
 - 远程 Milvus 可通过 `MILVUS_URI` 和 `MILVUS_TOKEN` 配置。本地模式保留 `MILVUS_HOST` 和 `MILVUS_PORT`。服务与导入脚本应使用同一集群和 PostgreSQL 数据库。
 - 订单模拟支付结果按账号保存在当前浏览器。取消订单调用后端，结果不明确时回查一次。请使用虚构信息演示。
+
+- 12 款产品均提供教学模拟试算。登录后选择产品、填写试算信息，再用本人账户生成的报价创建订单。保费和支付状态仅供演示。
+- 已有数据库需要补齐试算模板时，先备份并使用业务角色执行 `deploy/postgres/init/03-demo-product-pricing.sql`。脚本保留已启用的配置。
 
 ## Ubuntu 单机部署
 

@@ -5,7 +5,6 @@ from sqlalchemy import select
 from app.modules.orders.models import Order
 from uuid import UUID
 
-from sqlalchemy import or_
 from app.modules.premium.models import PremiumQuote
 
 
@@ -23,7 +22,7 @@ class OrdersRepository:
     async def find_quotes(self, user_id: int, quote_ids: list[UUID]) -> list[PremiumQuote]:
         stmt = select(PremiumQuote).where(
             PremiumQuote.id.in_(quote_ids),
-            or_(PremiumQuote.user_id == user_id, PremiumQuote.user_id.is_(None)),
+            PremiumQuote.user_id == user_id,
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

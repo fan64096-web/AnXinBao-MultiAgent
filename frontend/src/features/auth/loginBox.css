@@ -1,0 +1,64 @@
+.account-access {
+  --access-blue:#0755c7;
+  --access-ink:#101728;
+}
+.account-access.ant-modal-root .ant-modal-mask {
+  background:rgb(14 31 59 / 38%);
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+.account-access .ant-modal .ant-modal-content {
+  --dialog-pad:clamp(21px,4vw,32px);
+  padding-bottom:calc(var(--dialog-pad) - 12px);
+  background:white;
+  border:1px solid #e4e9f1;
+  border-radius:12px;
+  box-shadow:0 16px 46px #091e4324;
+  backdrop-filter:none;
+}
+.account-access .ant-modal .ant-modal-close {
+  color:#53627a;
+  border-radius:7px;
+  top:calc(var(--dialog-pad) - 4px);
+  right:calc(var(--dialog-pad) - 8px);
+}
+.account-access .ant-modal .ant-modal-title { color:var(--access-ink); font-size:22px; font-weight:650; }
+.access-form { display:grid; grid-template-columns:minmax(0,1fr); gap:17px; color:var(--access-ink); }
+.access-form label { display:block; margin-bottom:7px; font-weight:550; }
+.access-field {
+  display:flex;
+  align-items:center;
+  height:45px;
+  gap:10px;
+  padding:0 12px;
+  border-radius:7px;
+  border:1px solid #cdd6e3;
+  color:#5a6b85;
+  font-size:17px;
+  transition:border-color var(--ease),box-shadow var(--ease);
+}
+.access-field:hover { border-color:#839fc9; }
+.access-field:focus-within { color:var(--access-blue); border-color:var(--access-blue); box-shadow:0 0 0 3px #0755c714; }
+.access-field input {
+  flex:1; min-width:0; height:100%; border:0; outline:none; padding:0;
+  color:var(--access-ink); font-size:15px; background:transparent;
+}
+.access-field input::placeholder { color:#64748b; }
+.access-field button,.access-switch button {
+  border:0; background:none; min-height:42px; padding:0; color:var(--access-blue);
+}
+.access-field button { color:#576886; width:42px; margin-right:-10px; }
+.access-field button:hover { color:var(--access-blue); }
+.access-form .ant-btn-primary {
+  margin-top:5px; height:46px; font-size:16px; font-weight:600;
+  background:var(--access-blue); box-shadow:none;
+}
+.access-switch { text-align:center; color:#566781; margin-top:-7px; }
+.access-switch button { font-weight:600; }
+.access-switch button:hover { text-decoration:underline; text-underline-offset:4px; }
+@media(max-width:420px) {
+  .access-field input { font-size:16px; }
+}
+@media(prefers-reduced-transparency:reduce) {
+  .account-access.ant-modal-root .ant-modal-mask { backdrop-filter:none; -webkit-backdrop-filter:none; }
+}

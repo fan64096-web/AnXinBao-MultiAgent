@@ -203,18 +203,9 @@ ON CONFLICT (id) DO NOTHING;
 ALTER TABLE orders
     ADD COLUMN IF NOT EXISTS idempotency_fingerprint VARCHAR(64);
 
-INSERT INTO users (id, username, email, password_hash, display_name, status)
-VALUES (
-    1,
-    'demo',
-    'demo@example.com',
-    '!',
-    '演示用户',
-    'active'
-)
-ON CONFLICT (id) DO NOTHING;
 
-SELECT setval(pg_get_serial_sequence('users', 'id'), 1, true);
+
+
 
 
 -- ==== V5__seed_structured_rate_tables.sql ====
@@ -534,62 +525,9 @@ CREATE INDEX IF NOT EXISTS idx_policies_user_status_effective
 CREATE INDEX IF NOT EXISTS idx_claims_user_policy_updated
     ON claims(user_id, policy_id, updated_at DESC);
 
-INSERT INTO policies (
-    id, user_id, product_id, policy_number, status, effective_at, expires_at
-)
-VALUES
-(
-    '10000000-0000-0000-0000-000000000001',
-    1,
-    6,
-    'POL-DEMO-2026-0001',
-    'active',
-    CURRENT_TIMESTAMP - INTERVAL '120 days',
-    CURRENT_TIMESTAMP + INTERVAL '245 days'
-),
-(
-    '10000000-0000-0000-0000-000000000002',
-    1,
-    10,
-    'POL-DEMO-2024-0002',
-    'expired',
-    CURRENT_TIMESTAMP - INTERVAL '730 days',
-    CURRENT_TIMESTAMP - INTERVAL '365 days'
-)
-ON CONFLICT (id) DO NOTHING;
 
-INSERT INTO claims (
-    id, user_id, policy_id, product_id, claim_number, claim_type,
-    amount, description, status, submitted_at, updated_at
-)
-VALUES
-(
-    '20000000-0000-0000-0000-000000000001',
-    1,
-    '10000000-0000-0000-0000-000000000001',
-    6,
-    'CLM-DEMO-2026-0001',
-    'medical',
-    NULL,
-    '住院医疗费用理赔材料审核中',
-    'reviewing',
-    CURRENT_TIMESTAMP - INTERVAL '5 days',
-    CURRENT_TIMESTAMP - INTERVAL '1 day'
-),
-(
-    '20000000-0000-0000-0000-000000000002',
-    1,
-    '10000000-0000-0000-0000-000000000002',
-    10,
-    'CLM-DEMO-2025-0002',
-    'accident',
-    1200.00,
-    '意外医疗理赔已完成赔付',
-    'paid',
-    CURRENT_TIMESTAMP - INTERVAL '400 days',
-    CURRENT_TIMESTAMP - INTERVAL '390 days'
-)
-ON CONFLICT (id) DO NOTHING;
+
+
 
 COMMENT ON TABLE app_metadata IS '业务服务的数据库元数据与初始化标记';
 COMMENT ON COLUMN app_metadata.key IS '元数据键';

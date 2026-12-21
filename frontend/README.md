@@ -2,12 +2,13 @@
 
 React + Ant Design 保险商城和智能客服前端。
 
-当前状态：M0 最小启动骨架。
+页面按功能放在 src/features，公共组件和请求封装放在 src/shared。
 
 ## 本地运行
 
 ```powershell
-docker compose up frontend --build
+npm ci
+npm run dev
 ```
 
 访问：

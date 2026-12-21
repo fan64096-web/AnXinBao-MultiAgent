@@ -41,7 +41,7 @@ find . -maxdepth 1 -type f -name 'insurance-????????-??????.dump' -mmin +20160 -
 BACKUP
 cat > "$tmp/service" <<'SERVICE'
 [Unit]
-Description=AnXinBao PostgreSQL logical backup
+Description=保险智管家 PostgreSQL logical backup
 After=docker.service
 Requires=docker.service
 StartLimitIntervalSec=1h
@@ -55,7 +55,7 @@ RestartSec=5min
 SERVICE
 cat > "$tmp/timer" <<'TIMER'
 [Unit]
-Description=Daily AnXinBao backup
+Description=Daily 保险智管家 backup
 
 [Timer]
 OnCalendar=*-*-* 03:00:00 Asia/Shanghai

@@ -1,7 +1,8 @@
+import re
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.premium.repository import PremiumRepository
-from app.modules.premium.exception import MISSING_PRICING_PARAMS_Exception, INVALID_PRICING_PARAMS_EXCEPTION
+from app.modules.premium.exception import MISSING_PRICING_PARAMS_Exception, INVALID_PRICING_PARAMS_EXCEPTION, InvalidInsuredAge
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from decimal import Decimal, ROUND_HALF_UP
@@ -22,7 +23,26 @@ class PremiumService:
             raise MISSING_PRICING_PARAMS_Exception()
         return pricing_config
 
-    def calculate_annual_premium(self, answers, plan_code, schema_json, mock_config) -> Decimal:
+    def calculate_annual_premium(self, answers, plan_code, schema_json, mock_config, target_group=None) -> Decimal:
+        age = answers.get("insured.age")
+        if age is None or age == "":
+            raise InvalidInsuredAge("请填写被保险人年龄。")
+        if type(age) is not int:
+            raise InvalidInsuredAge("年龄请填写整数周岁。")
+
+        # 试算按整周岁计；未满一周岁的最低出生天数另行提示。
+        bands = mock_config["age_factor"]
+        limits = next((f for f in schema_json["fields"] if f["key"] == "insured.age"), {})
+        lo = max(min(x["min"] for x in bands), limits.get("min", 0))
+        hi = min(max(x["max"] for x in bands), limits.get("max", 150))
+        span = re.match(r"(\d+)\s*(天|周岁|岁)?\s*[-~至—–]\s*(\d+)\s*(?:周岁|岁)", target_group or "")
+        if span:
+            lo = max(lo, 0 if span[2] == "天" else int(span[1]))
+            hi = min(hi, int(span[3]))
+        if not lo <= age <= hi:
+            start = f"{span[1]} 天" if span and span[2] == "天" and lo == 0 else str(lo)
+            raise InvalidInsuredAge(f"该产品的投保年龄为 {start} 至 {hi} 周岁，您填写的年龄不符合要求。")
+
         # 1. 校验模板要求的答案。调用方已经处理了 plan_code 的默认值。
         values = {**answers, "plan_code": plan_code}
 
@@ -64,16 +84,12 @@ class PremiumService:
         premium = Decimal(str(base_prices[plan_code]))
 
         # 3. 按被保人年龄匹配一个区间，乘上年龄系数
-        age = values["insured.age"]
-        if type(age) is not int:
-            raise INVALID_PRICING_PARAMS_EXCEPTION()
-
-        for band in mock_config["age_factor"]:
+        for band in bands:
             if band["min"] <= age <= band["max"]:
                 premium *= Decimal(str(band["factor"]))
                 break
         else:
-            raise INVALID_PRICING_PARAMS_EXCEPTION()
+            raise InvalidInsuredAge("当前年龄暂无可用费率，请核对被保险人年龄。")
 
         # 4. 每款产品只使用自己配置了的系数
         factor_fields = {
@@ -98,14 +114,14 @@ class PremiumService:
             premium = premium * amount / unit
 
         return premium.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    async def calculate_premium_service(self, request: PremiumCalculateRequest) -> PremiumCalculateResponse:
+    async def calculate_premium_service(self, request: PremiumCalculateRequest, user_id: int) -> PremiumCalculateResponse:
         async with self.session.begin():
-            binding, template, adapter = await self.find_active_pricing_service(
+            binding, template, adapter, target_group = await self.find_active_pricing_service(
                 request.product_id, request.scenario
             )
             plan_code = request.answers.get("plan_code", "basic")
             annual_premium = self.calculate_annual_premium(
-                request.answers, plan_code, template.schema_json, binding.mock_config
+                request.answers, plan_code, template.schema_json, binding.mock_config, target_group
             )
             response = PremiumCalculateResponse(
                 quote_id=uuid4(),
@@ -127,6 +143,7 @@ class PremiumService:
             )
             quote = PremiumQuote(
                 id=response.quote_id,
+                user_id=user_id,
                 product_id=request.product_id,
                 pricing_schema_id=template.id,
                 schema_version=template.schema_version,

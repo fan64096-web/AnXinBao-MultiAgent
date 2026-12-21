@@ -3,8 +3,8 @@ import ReactDOM from 'react-dom/client';
 import { ConfigProvider, Spin } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import 'antd/dist/reset.css';
-import App from './App';
-import './styles.css';
+import App from './app/App';
+import './styles/styles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -12,20 +12,20 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       locale={zhCN}
       theme={{
         token: {
-          colorPrimary: '#16594d',
-          colorInfo: '#16594d',
+          colorPrimary: '#164fc5',
+          colorInfo: '#164fc5',
           colorSuccess: '#23705a',
-          colorText: '#193b34',
-          colorTextSecondary: '#60756f',
+          colorText: '#132640',
+          colorTextSecondary: '#53647a',
           colorBorder: '#d3e0db',
-          colorLink: '#16594d',
-          borderRadius: 10,
+          colorLink: '#164fc5',
+          borderRadius: 7,
           controlHeight: 42,
           colorTextPlaceholder: '#6d8079',
-          colorPrimaryHover: '#10483f',
-          colorPrimaryActive: '#0b3d35',
-          colorLinkHover: '#0e433a',
-          borderRadiusLG: 16,
+          colorPrimaryHover: '#103891',
+          colorPrimaryActive: '#102f68',
+          colorLinkHover: '#103891',
+          borderRadiusLG: 10,
           fontFamily: '"Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif',
         },
         components: {

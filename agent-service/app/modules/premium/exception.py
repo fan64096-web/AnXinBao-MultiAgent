@@ -4,7 +4,18 @@ from app.core.exception import AppException
 class INVALID_PRICING_PARAMS_EXCEPTION(AppException):
     status_code = 400
     code = "INVALID_PRICING_PARAMS"
-    message = "缺少 product_id"
+    message = "试算参数不符合产品要求，请检查保障计划和保额等选项。"
+
+
+class InvalidInsuredAge(AppException):
+    status_code = 400
+    code = "INVALID_INSURED_AGE"
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
+
+
 class PRICING_BINDING_NOT_FOUND_EXCEPTION(AppException):
     status_code = 404
     code = "PRICING_BINDING_NOT_FOUND"

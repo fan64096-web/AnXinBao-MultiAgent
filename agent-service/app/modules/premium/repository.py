@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.modules.premium.models import ProductPricingBinding, InsurerApiAdapter, PremiumQuote
-from app.modules.product.models import ProductPricingSchema
+from app.modules.product.models import Product, ProductPricingSchema
 
 class PremiumRepository:
     def __init__(self, session: AsyncSession):
@@ -10,8 +10,9 @@ class PremiumRepository:
             self, product_id: int, scenario: str
     ):
         stmt = (
-            select(ProductPricingBinding, ProductPricingSchema, InsurerApiAdapter)
+            select(ProductPricingBinding, ProductPricingSchema, InsurerApiAdapter, Product.target_group)
             .select_from(ProductPricingBinding)
+            .join(Product, Product.id == ProductPricingBinding.product_id)
             .join(
                 ProductPricingSchema,
                 ProductPricingBinding.pricing_schema_id == ProductPricingSchema.id,

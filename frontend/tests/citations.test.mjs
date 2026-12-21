@@ -1,8 +1,8 @@
 // Node 24: node --test tests/citations.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { normalizeAdditionalInfo, attachInfoToLastAssistantMessage } from '../src/additionalInfo.ts';
-import { resolveCitations } from '../src/citations.ts';
+import { normalizeAdditionalInfo, attachInfoToLastAssistantMessage } from '../src/features/advisor/additionalInfo.ts';
+import { resolveCitations } from '../src/features/advisor/citations.ts';
 
 const first = { product_id: 2, clause_name: '甲', section_path: ['责任'], content: '条款甲' };
 const second = { product_id: 3, clause_name: '乙', section_path: ['释义'], content: '条款乙' };

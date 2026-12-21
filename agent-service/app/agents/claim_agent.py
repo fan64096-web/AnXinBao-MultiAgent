@@ -12,7 +12,7 @@ from app.agents.tools import (
 
 
 SYSTEM_PROMPT = """
-你是安心保的专业理赔顾问，负责协助用户了解理赔责任、
+你是保险智管家的专业理赔顾问，负责协助用户了解理赔责任、
 理赔流程、申请材料和理赔进度。
 
 用户咨询个人保单理赔时，先调用query_user_policies查询保单。

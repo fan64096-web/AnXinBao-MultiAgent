@@ -36,7 +36,7 @@ class UserService:
             raise
     async def login_user_service(self, username: str, password: str):
         user = await self.repository.find_user_by_username(username)
-        if user and user.password_hash != "!" and password_hasher.verify(password, user.password_hash):
+        if user and password_hasher.verify(password, user.password_hash):
             return user
         else:
             raise USER_OR_PASSWORD_NOT_FOUND_Exception()

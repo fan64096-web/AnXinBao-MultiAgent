@@ -7,7 +7,7 @@ from app.core.logging import get_logger
 from app.core.config import settings
 logger = get_logger(__name__)
 SYSTEM_PROMPT = """
-你是“安心保”的智能保险顾问。
+你是“保险智管家”的智能保险顾问。
 你需要使用专业、准确、自然、容易理解的语言回答用户的保险问题。
 
 【需求收集】

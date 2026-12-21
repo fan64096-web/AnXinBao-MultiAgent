@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="388 195 604 456">
+  <defs>
+    <linearGradient id="face" x2=".25" y2="1"><stop stop-color="#13336b"/><stop offset="1" stop-color="#396fb4"/></linearGradient>
+    <linearGradient id="edge" x2=".2" y2="1"><stop stop-color="#508fd2"/><stop offset="1" stop-color="#2568bd"/></linearGradient>
+  </defs>
+  <path fill="white" d="M510 309 700 250 854 300 815 500 690 624 542 500Z"/>
+  <path fill="url(#face)" d="M484 353v54c0 120 112 209 195 237l58-50C637 553 587 478 587 402v-75Z"/>
+  <path fill="url(#edge)" d="M821 277v113c0 88-58 196-142 254 102-28 197-119 197-238V290Z"/>
+  <path fill="#193e79" d="M484 431V324q0-28 25-40l162-78q17-8 34 0l171 84c-186 9-309 18-392 141Z"/>
+  <path fill="#102e5c" d="M484 431V324q0-28 25-40l162-78q8-4 16-4v104c-88 14-161 56-203 125Z"/>
+  <path fill="#1e59a3" d="m639 417 9-9q4-4 10 0l28 22 76-67q7-7 14 0 9 7 1 14l-83 88q-5 6-12-1l-43-38q-5-4 0-9Z"/>
+  <path fill="#94bbe2" d="M889 333c114-8 131 60 13 117-130 66-378 144-481 110-56-18-17-79 53-116l2 2c-112 82-40 122 119 96 133-23 344-101 367-162 11-32-27-41-73-45Z"/>
+</svg>
